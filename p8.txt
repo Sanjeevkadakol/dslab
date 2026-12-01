@@ -1,0 +1,28 @@
+#8
+import statsmodels.api as sm
+import matplotlib.pyplot as plt
+from statsmodels.graphics.tsaplots import plot_acf
+
+# Load monthly CO2 dataset, resample to month start ('MS'), and forward-fill missing values
+co2_data = sm.datasets.co2.load_pandas().data
+y = co2_data.co2.resample('MS').mean().ffill()
+
+# (a) Decompose the time series into trend, seasonal, and residual components (period = 12 months)
+res = sm.tsa.seasonal_decompose(y, period=12)
+res.plot()
+plt.show()
+
+# (b) Plot raw series alongside 12-month and 5-year (60-month) rolling moving averages
+ax = y.plot(label='CO2')
+y.rolling(12).mean().plot(ax=ax, label='12-month MA')
+y.rolling(60).mean().plot(ax=ax, label='5-year MA')
+ax.legend()
+plt.show()
+
+# Plot autocorrelation function (ACF) up to 48 lags (4 years)
+plot_acf(y, lags=48)
+plt.show()
+
+# (c) Compute and print the average seasonal effect for each calendar month (1 to 12)
+monthly_seasonality = res.seasonal.groupby(res.seasonal.index.month).mean().round(2)
+print('Seasonal effect by month:\n', monthly_seasonality)

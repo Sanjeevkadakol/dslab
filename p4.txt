@@ -1,0 +1,28 @@
+#4
+import seaborn as sns
+import pandas as pd
+from sklearn.preprocessing import OrdinalEncoder, TargetEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+
+# Load selected Titanic features and drop rows with missing values
+df = sns.load_dataset('titanic')[['sex', 'class', 'embark_town', 'who', 'deck', 'survived']].dropna()
+X = df.drop(columns='survived').astype(str)
+y = df.survived
+
+# (a) Apply One-Hot, Ordinal (Label), and Target Encoding
+E = {
+    'one-hot': pd.get_dummies(X),
+    'label': OrdinalEncoder().set_output(transform='pandas').fit_transform(X),
+    'target': TargetEncoder().set_output(transform='pandas').fit_transform(X, y)
+}
+
+# (b, c) Compare encoded shape, memory usage, and 5-fold CV accuracy
+for k, v in E.items():
+    print(f'\n{k} encoding:\n', v.head(3))
+    
+    num_cols = v.shape[1]
+    mem_bytes = v.memory_usage(deep=True).sum()
+    cv_acc = cross_val_score(LogisticRegression(max_iter=1000), v, y, cv=5).mean()
+    
+    print(f'columns={num_cols}  memory={mem_bytes} bytes  accuracy={cv_acc:.3f}')

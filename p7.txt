@@ -1,0 +1,51 @@
+#7
+import numpy as np
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from scipy.stats import zscore
+from sklearn.datasets import load_wine
+from sklearn.ensemble import IsolationForest
+
+# Load the Wine dataset features
+df = load_wine(as_frame=True).data
+
+# (a) Detect anomalies using Z-score (> 3 standard deviations) and IQR rules
+z = (np.abs(zscore(df)) > 3).any(axis=1)
+
+q1 = df.quantile(0.25)
+q3 = df.quantile(0.75)
+i = q3 - q1
+iqr = ((df < q1 - 1.5 * i) | (df > q3 + 1.5 * i)).any(axis=1)
+
+print('Anomalies -> Z-score:', z.sum(), ' IQR:', iqr.sum())
+
+# Visualize univariate boxplots and multivariate scatter with IQR anomalies highlighted
+df.boxplot(rot=90)
+plt.show()
+
+sns.scatterplot(data=df, x='alcohol', y='magnesium', hue=iqr)
+plt.show()
+
+# (b) Remove IQR outliers and compare summary statistics before vs. after
+clean = df[~iqr]
+comparison = pd.concat(
+    {
+        'original': df.agg(['mean', 'std', 'skew']).T,
+        'cleaned': clean.agg(['mean', 'std', 'skew']).T
+    },
+    axis=1
+).round(2)
+print(comparison)
+
+sns.kdeplot(df.magnesium, label='original')
+sns.kdeplot(clean.magnesium, label='cleaned')
+plt.legend()
+plt.show()
+
+# (c) Detect multivariate anomalies using Isolation Forest
+iso = IsolationForest(contamination=0.05, random_state=0).fit_predict(df) == -1
+print('Isolation Forest anomalies:', iso.sum())
+
+sns.scatterplot(data=df, x='alcohol', y='magnesium', hue=iso)
+plt.show()

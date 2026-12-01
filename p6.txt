@@ -1,0 +1,39 @@
+#6
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import classification_report
+from imblearn.over_sampling import RandomOverSampler, SMOTE
+from imblearn.under_sampling import RandomUnderSampler
+
+# Load Breast Cancer dataset
+X, y = load_breast_cancer(return_X_y=True)
+
+# (a) Visualize the original class distribution
+pd.Series(y).value_counts().plot.bar(title='Class distribution')
+plt.show()
+
+# Split into stratified train and test sets
+Xtr, Xte, ytr, yte = train_test_split(X, y, stratify=y, random_state=0)
+
+# (b, c) Compare resampling strategies and evaluate Decision Tree classification
+samplers = {
+    'original': None,
+    'oversample': RandomOverSampler(),
+    'undersample': RandomUnderSampler(),
+    'SMOTE': SMOTE()
+}
+
+for k, s in samplers.items():
+    if s is None:
+        Xr, yr = Xtr, ytr
+    else:
+        Xr, yr = s.fit_resample(Xtr, ytr)
+        
+    print(f'\n{k}: class counts = {pd.Series(yr).value_counts().to_dict()}')
+    
+    clf = DecisionTreeClassifier(random_state=0).fit(Xr, yr)
+    preds = clf.predict(Xte)
+    print(classification_report(yte, preds))

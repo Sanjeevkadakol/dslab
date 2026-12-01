@@ -1,0 +1,49 @@
+#1
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.impute import SimpleImputer, KNNImputer
+
+# Load selected features and inject 10% missing values
+df = load_diabetes(as_frame=True, scaled=False).data[['age', 'bmi', 'bp', 's1', 's5']]
+df = df.mask(np.random.default_rng(0).random(df.shape) < 0.1)
+
+# (a) Check missing value counts
+print('Missing values:\n', df.isna().sum())
+
+# (b, c) Impute missing values using SimpleImputer and KNNImputer
+imp = {}
+for s in ['mean', 'median', 'most_frequent']:
+    imputed_array = SimpleImputer(strategy=s).fit_transform(df)
+    imp[s] = pd.DataFrame(imputed_array, columns=df.columns)
+
+knn_array = KNNImputer(n_neighbors=5).fit_transform(df)
+imp['knn'] = pd.DataFrame(knn_array, columns=df.columns)
+
+for k, v in imp.items():
+    print(f'\n{k} imputed:\n', v.head())
+
+stats = {}
+for k, v in imp.items():
+    stats[k] = v.agg(['mean', 'std'])
+print('\nMean / Std after each method:\n', pd.concat(stats))
+
+# (d) Visualize distributions and relationships
+d = imp['knn']
+d.boxplot()
+plt.show()
+
+d.plot.scatter('bmi', 'bp')
+plt.show()
+
+# (e) Detect outliers using the IQR rule
+q1 = d.quantile(0.25)
+q3 = d.quantile(0.75)
+lo = q1 - 1.5 * (q3 - q1)
+hi = q3 + 1.5 * (q3 - q1)
+print('\nOutliers per column (IQR):\n', ((d < lo) | (d > hi)).sum())
+
+# (f) Cap outliers at IQR limits and summarize
+clean = d.clip(lo, hi, axis=1)
+print('\nCleaned dataset:\n', clean.describe())

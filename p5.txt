@@ -1,0 +1,34 @@
+#5
+import pandas as pd
+from sklearn.datasets import load_diabetes
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import cross_val_score
+from statsmodels.stats.outliers_influence import variance_inflation_factor as vif
+from statsmodels.tools import add_constant
+
+# Load diabetes features (X) and target (y)
+X, y = load_diabetes(return_X_y=True, as_frame=True)
+
+# Helper function to compute VIF for every column in a DataFrame
+def compute_vif(df):
+    df_const = add_constant(df)
+    vif_values = [vif(df_const.values, i + 1) for i in range(df.shape[1])]
+    return pd.Series(vif_values, index=df.columns)
+
+# (a) Print initial VIF scores
+print('VIF:\n', compute_vif(X))
+X2 = X.copy()
+
+# (b) Iteratively drop the feature with the highest VIF until all VIFs <= 5
+while (v := compute_vif(X2)).max() > 5:
+    drop_col = v.idxmax()
+    print(f'drop {drop_col} (VIF={v.max():.1f})')
+    X2 = X2.drop(columns=drop_col)
+
+print('VIF after:\n', compute_vif(X2))
+
+# (c) Compare Linear Regression R2 and coefficients before and after feature removal
+for k, d in [('before', X), ('after', X2)]:
+    r2_mean = cross_val_score(LinearRegression(), d, y, cv=5).mean().round(3)
+    coefs = LinearRegression().fit(d, y).coef_.round(1)
+    print(k, 'R2 =', r2_mean, 'coef =', coefs)

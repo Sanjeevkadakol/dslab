@@ -1,0 +1,48 @@
+#2
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.preprocessing import MinMaxScaler, StandardScaler, PowerTransformer
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import cross_validate
+
+# Load diabetes features (X) and target (y)
+X, y = load_diabetes(return_X_y=True, as_frame=True, scaled=False)
+
+# (a) Compare Min-Max Normalization and Z-score Standardization
+normalized_X = MinMaxScaler().set_output(transform='pandas').fit_transform(X)
+print('Normalized:\n', normalized_X.head())
+
+standardized_X = StandardScaler().set_output(transform='pandas').fit_transform(X)
+print('Standardized:\n', standardized_X.head())
+
+# (b) Apply log and power transformations to address skewness
+T = {
+    'original': X,
+    'log': np.log1p(X),
+    'power': PowerTransformer().set_output(transform='pandas').fit_transform(X)
+}
+
+# (c) Compare skewness across transformations and plot feature 's4'
+skew_df = pd.DataFrame({k: v.skew() for k, v in T.items()})
+print('\nSkewness:\n', skew_df)
+
+fig, ax = plt.subplots(1, 3)
+for a, (k, v) in zip(ax, T.items()):
+    v['s4'].hist(ax=a)
+    a.set_title(k)
+plt.show()
+
+# (d) Evaluate Linear Regression performance using 5-fold cross-validation
+for k, v in T.items():
+    r = cross_validate(
+        LinearRegression(),
+        v,
+        y,
+        cv=5,
+        scoring=['r2', 'neg_root_mean_squared_error']
+    )
+    mean_r2 = r['test_r2'].mean()
+    mean_rmse = -r['test_neg_root_mean_squared_error'].mean()
+    print(f"{k:9} R2={mean_r2:.3f}  RMSE={mean_rmse:.2f}")
