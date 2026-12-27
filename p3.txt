@@ -1,28 +1,23 @@
-#3
-import seaborn as sns
+program 3
+
 import pandas as pd
-from sklearn.preprocessing import OrdinalEncoder, TargetEncoder
+from sklearn.preprocessing import LabelEncoder
+from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import cross_val_score
-
-# Load selected Titanic features and drop rows with missing values
-df = sns.load_dataset('titanic')[['sex', 'class', 'embark_town', 'who', 'deck', 'survived']].dropna()
-X = df.drop(columns='survived').astype(str)
-y = df.survived
-
-# (a) Apply One-Hot, Ordinal (Label), and Target Encoding
-E = {
-    'one-hot': pd.get_dummies(X),
-    'label': OrdinalEncoder().set_output(transform='pandas').fit_transform(X),
-    'target': TargetEncoder().set_output(transform='pandas').fit_transform(X, y)
-}
-
-# (b, c) Compare encoded shape, memory usage, and 5-fold CV accuracy
-for k, v in E.items():
-    print(f'\n{k} encoding:\n', v.head(3))
-    
-    num_cols = v.shape[1]
-    mem_bytes = v.memory_usage(deep=True).sum()
-    cv_acc = cross_val_score(LogisticRegression(max_iter=1000), v, y, cv=5).mean()
-    
-    print(f'columns={num_cols}  memory={mem_bytes} bytes  accuracy={cv_acc:.3f}')
+from category_encoders import TargetEncoder
+df = pd.read_csv("employee_attrition_dataset - employee_attrition_dataset.csv")
+X = df.drop(columns=["EmployeeID", "Attrition"])
+y = (df["Attrition"] == "Yes").astype(int)
+one_hot=pd.DataFrame(pd.get_dummies(X,dtype=int)) 
+le=LabelEncoder()
+laben = X.copy()
+cats = ["Department", "Gender", "Education"]
+laben["Department"]=le.fit_transform(laben["Department"])
+laben["Gender"]=le.fit_transform(laben["Gender"])
+laben['Education']=le.fit_transform(laben["Education"]) 
+laben=pd.DataFrame(laben) 
+t=TargetEncoder()
+t_data=t.fit_transform(X,y)
+t_data=pd.DataFrame(t_data)
+print((df.memory_usage(deep=True)).sum()/1024)
+#do it for all 3 data set and run each line in each cell
